@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco-Desafío: Misión Planeta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Neutrals & Earth Tones (Stone 50/800, Emerald 600, Rose 500, Amber 500) -->
+    <!-- Application Structure Plan: The SPA is structured as a "Command Center". It begins with a Hero section establishing the epic tone. The first interactive section is the "Data Core" (Visualizations) to provide immediate, explorable context using the quantitative 'Datos Pro' from the report. The main feature is the "Survival Simulator" (The Quiz), which translates the linear 15-question script into an interactive, state-driven game with real-time feedback. Finally, the "Offline Operations" section lists the Checkpoints for real-world application. This structure was chosen to mix passive data consumption with active learning (the quiz) in a non-linear, engaging way suitable for Gen Z. -->
+    <!-- Visualization & Content Choices: Goal: Contextualize crisis -> Method: Doughnut/Bar Charts (Chart.js) -> Interaction: Hover tooltips -> Justification: Visualizing stats like 80% plastic or 2700L water makes the 'Datos Pro' more impactful than plain text. Goal: Active Learning -> Method: State-driven Quiz UI -> Interaction: Clickable options, dynamic feedback reveals, health bar tracking -> Justification: Translates the trivia mechanics (health, points, streaks) into a tangible web experience. Confirming NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #fafaf9; color: #292524; }
+        .chart-container { position: relative; width: 100%; max-width: 500px; margin-left: auto; margin-right: auto; height: 30vh; max-height: 350px; min-height: 250px; }
+        .glass-panel { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(0,0,0,0.05); }
+        .health-bar-fill { transition: width 0.3s ease-in-out, background-color 0.3s ease; }
+        .btn-option { transition: all 0.2s; }
+        .btn-option:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .fade-in { animation: fadeIn 0.4s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-900 overflow-x-hidden">
+
+    <nav class="sticky top-0 z-50 glass-panel shadow-sm border-b border-stone-200 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🌍</span>
+                <h1 class="font-extrabold text-xl tracking-tight text-stone-800">ECO-DESAFÍO <span class="text-emerald-600">OS</span></h1>
+            </div>
+            <div class="flex items-center gap-6 text-sm font-semibold">
+                <div class="flex items-center gap-2 bg-stone-100 px-3 py-1.5 rounded-full">
+                    <span>⚡ Puntos:</span>
+                    <span id="nav-score" class="text-amber-600 font-bold text-lg">0</span>
+                </div>
+                <div class="flex items-center gap-2 bg-stone-100 px-3 py-1.5 rounded-full">
+                    <span>🔥 Racha:</span>
+                    <span id="nav-streak" class="text-rose-500 font-bold text-lg">x1.0</span>
+                </div>
+                <div class="flex items-center gap-2 w-40">
+                    <span>💚</span>
+                    <div class="w-full bg-stone-300 rounded-full h-3 overflow-hidden">
+                        <div id="nav-health" class="health-bar-fill bg-emerald-500 h-3" style="width: 100%;"></div>
+                    </div>
+                    <span id="nav-health-text">100%</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <header class="max-w-6xl mx-auto px-4 py-12 md:py-20 text-center">
+        <span class="inline-block py-1 px-3 rounded-full bg-emerald-100 text-emerald-800 text-sm font-bold mb-4 tracking-wide uppercase">Misión Planeta Iniciada</span>
+        <h2 class="text-4xl md:text-6xl font-extrabold text-stone-900 mb-6 tracking-tight">Sobrevive al <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-500">Colapso Global</span></h2>
+        <p class="text-lg md:text-xl text-stone-600 max-w-3xl mx-auto mb-8 leading-relaxed">
+            Bienvenido al centro de mando. Tu misión es estabilizar los sistemas terrestres. Analiza los datos de la crisis y pon a prueba tu conocimiento estratégico para salvar nuestro ecosistema.
+        </p>
+        <div class="flex justify-center gap-4">
+            <button onclick="document.getElementById('simulador').scrollIntoView({behavior: 'smooth'})" class="bg-stone-900 hover:bg-stone-800 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-105">
+                Iniciar Simulador 🚀
+            </button>
+            <button onclick="document.getElementById('datos').scrollIntoView({behavior: 'smooth'})" class="bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 font-bold py-3 px-8 rounded-full shadow-sm transition-transform hover:scale-105">
+                Ver Datos Críticos 📊
+            </button>
+        </div>
+    </header>
+
+    <section id="datos" class="max-w-6xl mx-auto px-4 py-12 border-t border-stone-200">
+        <div class="mb-10 text-center md:text-left">
+            <h3 class="text-3xl font-bold text-stone-800 mb-4">Núcleo de Datos (Inteligencia Ambiental)</h3>
+            <p class="text-stone-600 max-w-4xl">
+                Esta sección visualiza las métricas clave extraídas de los reportes científicos globales ("Datos Pro"). Interactúa con los gráficos para comprender la magnitud de la crisis antes de enfrentarte al simulador. Comprender estos datos es vital para tomar decisiones estratégicas.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                <h4 class="text-xl font-bold text-stone-800 mb-2 text-center">Composición de Residuos Marinos</h4>
+                <p class="text-sm text-stone-500 text-center mb-4">Proyección de contaminación oceánica hacia 2050.</p>
+                <div class="chart-container">
+                    <canvas id="chartPlastic"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                <h4 class="text-xl font-bold text-stone-800 mb-2 text-center">Desigualdad Climática Global</h4>
+                <p class="text-sm text-stone-500 text-center mb-4">Porcentaje de emisiones generadas por grupos de riqueza.</p>
+                <div class="chart-container">
+                    <canvas id="chartInequality"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                <h4 class="text-xl font-bold text-stone-800 mb-2 text-center">Pérdida de Biodiversidad</h4>
+                <p class="text-sm text-stone-500 text-center mb-4">Estado actual de la "Sexta Extinción Masiva".</p>
+                <div class="chart-container">
+                    <canvas id="chartExtinction"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                <h4 class="text-xl font-bold text-stone-800 mb-2 text-center">Huella Hídrica Oculta (Fast Fashion)</h4>
+                <p class="text-sm text-stone-500 text-center mb-4">Litros de agua: 1 Camiseta de algodón vs. Consumo humano anual.</p>
+                <div class="chart-container">
+                    <canvas id="chartWater"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="simulador" class="max-w-4xl mx-auto px-4 py-16">
+        <div class="mb-8 text-center">
+            <h3 class="text-3xl font-bold text-stone-800 mb-4">Simulador de Supervivencia</h3>
+            <p class="text-stone-600">
+                Pon a prueba tus conocimientos. Cada error disminuye la salud del planeta un 10%. Mantén rachas de aciertos para multiplicar tus puntos. Lee atentamente el contexto de cada misión.
+            </p>
+        </div>
+
+        <div id="quiz-container" class="bg-white rounded-3xl shadow-xl border border-stone-100 overflow-hidden">
+            <div id="level-indicator" class="bg-stone-900 text-white p-4 text-center font-bold tracking-widest uppercase text-sm">
+                Iniciando Sistema...
+            </div>
+            
+            <div class="p-8">
+                <div id="quiz-setup" class="text-center py-10 fade-in">
+                    <div class="text-6xl mb-6">🎮</div>
+                    <h4 class="text-2xl font-bold mb-4">Selecciona tu punto de inserción</h4>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center mt-6">
+                        <button onclick="startQuiz(0)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold py-3 px-6 rounded-xl transition-colors border border-emerald-300">Nivel 1: Aprendiz</button>
+                        <button onclick="startQuiz(5)" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold py-3 px-6 rounded-xl transition-colors border border-amber-300">Nivel 2: Guardián</button>
+                        <button onclick="startQuiz(10)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold py-3 px-6 rounded-xl transition-colors border border-rose-300">Nivel 3: Estratega</button>
+                    </div>
+                </div>
+
+                <div id="quiz-active" class="hidden fade-in">
+                    <div class="flex justify-between items-center mb-6 text-sm font-bold text-stone-500 uppercase tracking-wide">
+                        <span id="question-counter">Misión 1/15</span>
+                        <span id="question-points-value" class="text-emerald-600 bg-emerald-50 px-2 py-1 rounded">+100 Pts</span>
+                    </div>
+                    
+                    <h4 id="question-text" class="text-2xl md:text-3xl font-bold text-stone-800 mb-8 leading-tight"></h4>
+                    
+                    <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8"></div>
+
+                    <div id="feedback-panel" class="hidden rounded-2xl p-6 mb-6 fade-in border-l-4">
+                        <div class="flex items-start gap-4">
+                            <div id="feedback-icon" class="text-3xl mt-1"></div>
+                            <div>
+                                <h5 id="feedback-title" class="font-bold text-lg mb-1"></h5>
+                                <p id="feedback-text" class="text-stone-700"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-right">
+                        <button id="btn-next" onclick="nextQuestion()" class="hidden bg-stone-900 hover:bg-stone-800 text-white font-bold py-3 px-8 rounded-full shadow-md transition-transform hover:scale-105">
+                            Siguiente Misión ➔
+                        </button>
+                    </div>
+                </div>
+
+                <div id="quiz-results" class="hidden text-center py-10 fade-in">
+                    <div id="result-emoji" class="text-7xl mb-6">🏆</div>
+                    <h4 class="text-3xl font-bold mb-2">Simulación Completada</h4>
+                    <p id="result-rank" class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-500 mb-6"></p>
+                    <div class="bg-stone-50 rounded-2xl p-6 inline-block mb-8 border border-stone-200">
+                        <p class="text-stone-500 font-bold uppercase tracking-wide text-sm mb-1">Puntuación Final</p>
+                        <p id="result-score" class="text-5xl font-black text-stone-800"></p>
+                    </div>
+                    <br>
+                    <button onclick="resetGame()" class="bg-stone-900 hover:bg-stone-800 text-white font-bold py-3 px-8 rounded-full shadow-md transition-transform hover:scale-105">
+                        Reiniciar Sistema 🔄
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="checkpoints" class="max-w-6xl mx-auto px-4 py-16 mb-12">
+        <div class="mb-10 text-center">
+            <h3 class="text-3xl font-bold text-stone-800 mb-4">Operaciones de Campo (Eco-Retos)</h3>
+            <p class="text-stone-600 max-w-3xl mx-auto">
+                El entorno digital no es suficiente. Los siguientes checkpoints requieren acción en el mundo real. Lleva estos debates y actividades a tu aula o comunidad.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-emerald-50 border border-emerald-200 p-8 rounded-3xl relative overflow-hidden group hover:shadow-lg transition-shadow">
+                <div class="absolute -right-4 -top-4 text-8xl opacity-10 group-hover:scale-110 transition-transform">🔍</div>
+                <div class="inline-block bg-emerald-200 text-emerald-800 font-bold px-3 py-1 rounded-full text-xs uppercase tracking-wide mb-4">Checkpoint 1</div>
+                <h4 class="text-2xl font-bold text-stone-800 mb-3">Auditoría de Residuos</h4>
+                <p class="text-stone-700">Mira tu mochila o tu bote de basura más cercano. Identifica 3 objetos que podrían haber sido evitados (Reducir) o que pueden tener una segunda vida (Reutilizar). ¡Compártelo con tu grupo!</p>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 p-8 rounded-3xl relative overflow-hidden group hover:shadow-lg transition-shadow">
+                <div class="absolute -right-4 -top-4 text-8xl opacity-10 group-hover:scale-110 transition-transform">⚖️</div>
+                <div class="inline-block bg-amber-200 text-amber-800 font-bold px-3 py-1 rounded-full text-xs uppercase tracking-wide mb-4">Checkpoint 2</div>
+                <h4 class="text-2xl font-bold text-stone-800 mb-3">El Juicio del Objeto</h4>
+                <p class="text-stone-700">Elige un objeto cotidiano (ej. un smartphone). En 1 minuto, debate con un compañero: ¿Es posible que este objeto sea 100% sostenible algún día? ¿Qué tendría que cambiar en su fabricación?</p>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-stone-900 text-stone-400 py-8 text-center text-sm border-t-4 border-emerald-500">
+        <p>© 2026 Eco-Desafío: Misión Planeta. Creado para la Generación de Cambio.</p>
+    </footer>
+
+    <script>
+        const chartOptionsBase = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { family: 'Inter', size: 12 } } },
+                tooltip: {
+                    backgroundColor: 'rgba(25, 25, 25, 0.9)',
+                    titleFont: { family: 'Inter', size: 14 },
+                    bodyFont: { family: 'Inter', size: 13 },
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            if (label) { label += ': '; }
+                            if (context.parsed.y !== null && context.chart.config.type === 'bar') {
+                                label += context.parsed.y + ' L';
+                            } else {
+                                label += context.parsed + '%';
+                            }
+                            return label;
+                        }
+                    }
+                }
+            }
+        };
+
+        const ctxPlastic = document.getElementById('chartPlastic').getContext('2d');
+        new Chart(ctxPlastic, {
+            type: 'doughnut',
+            data: {
+                labels: ['Plásticos de un solo uso', 'Otros Residuos'],
+                datasets: [{
+                    data: [80, 20],
+                    backgroundColor: ['#f43f5e', '#d6d3d1'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: { ...chartOptionsBase, cutout: '70%' }
+        });
+
+        const ctxInequality = document.getElementById('chartInequality').getContext('2d');
+        new Chart(ctxInequality, {
+            type: 'pie',
+            data: {
+                labels: ['10% más rico', 'Resto de la población (90%)'],
+                datasets: [{
+                    data: [50, 50],
+                    backgroundColor: ['#f59e0b', '#10b981'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: chartOptionsBase
+        });
+
+        const ctxExtinction = document.getElementById('chartExtinction').getContext('2d');
+        new Chart(ctxExtinction, {
+            type: 'doughnut',
+            data: {
+                labels: ['Especies en Riesgo', 'Especies Evaluadas Seguras'],
+                datasets: [{
+                    data: [25, 75],
+                    backgroundColor: ['#eab308', '#a8a29e'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: { ...chartOptionsBase, cutout: '70%' }
+        });
+
+        const ctxWater = document.getElementById('chartWater').getContext('2d');
+        new Chart(ctxWater, {
+            type: 'bar',
+            data: {
+                labels: ['1 Camiseta Algodón', 'Consumo Humano (1 Año)'],
+                datasets: [{
+                    label: 'Litros de Agua',
+                    data: [2700, 730],
+                    backgroundColor: ['#3b82f6', '#0ea5e9'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                ...chartOptionsBase,
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#f5f5f4' } },
+                    x: { grid: { display: false } }
+                },
+                plugins: { ...chartOptionsBase.plugins, legend: { display: false } }
+            }
+        });
+
+        const missionData = [
+            { level: 1, text: "¡Misión Despensa! Estás en el súper y tienes que elegir el empaque menos dañino para el océano. ¿Cuál es el 'villano final'?", opts: ["Vidrio", "Aluminio", "Plástico de un solo uso", "Cartón reciclado"], ans: 2, points: 100, pro: "El 80% de los residuos marinos son plásticos. Si no paramos, en 2050 habrá más plástico que peces." },
+            { level: 1, text: "¡Hack Energético! Tu setup de gaming está apagado, pero los leds siguen brillando. A este consumo invisible lo llamamos...", opts: ["Consumo Gamer", "Energía Vampiro", "Gasto Fantasma", "Power Shadow"], ans: 1, points: 100, pro: "Los aparatos en 'stand-by' pueden representar hasta el 10% de tu factura de luz. ¡Desenchufa!" },
+            { level: 1, text: "¡Fast Fashion Alert! Te quieres comprar una camiseta ultra barata, pero sabes que su huella hídrica es brutal. ¿Cuánta agua usa una camiseta de algodón?", opts: ["50 litros", "500 litros", "2,700 litros", "10,000 litros"], ans: 2, points: 100, pro: "Esa es el agua que bebe una persona en 2.5 años. ¡Opta por ropa vintage o de calidad!" },
+            { level: 1, text: "¡Operación 3R! Tienes un gadget viejo. ¿Cuál es el orden jerárquico que salva más energía según la economía circular?", opts: ["Reciclar, Reusar, Reducir", "Reducir, Reutilizar, Reciclar", "Comprar, Usar, Tirar", "Reparar, Vender, Donar"], ans: 1, points: 100, pro: "La R más importante es 'Reducir'. Si no se genera el residuo, no hay problema que resolver." },
+            { level: 1, text: "¡Mito o Realidad! Alguien te dice: 'El cambio climático es solo parte de un ciclo natural de la Tierra'. Tú respondes:", opts: ["Cierto, no hagamos nada", "Falso, el calentamiento es 10x más rápido por el CO2", "Es un invento de los influencers", "Solo afecta a los polos"], ans: 1, points: 100, pro: "El calentamiento global actual no tiene precedentes en los últimos 2,000 años." },
+            { level: 2, text: "¡Alerta Amazonas! El 'pulmón del mundo' está bajo ataque. ¿Cuál es la principal causa de deforestación en selvas tropicales?", opts: ["Papel para cuadernos", "Ganadería y agricultura industrial", "Incendios naturales", "Construcción de ciudades"], ans: 1, points: 250, pro: "Se pierde el equivalente a 27 campos de fútbol de bosque por minuto para criar ganado." },
+            { level: 2, text: "¡Efecto Invernadero! El CO2 es el más famoso, pero este gas de las vacas y vertederos atrapa 25 veces más calor:", opts: ["Oxígeno", "Nitrógeno", "Metano (CH4)", "Helio"], ans: 2, points: 250, pro: "Reducir el desperdicio de comida ayuda a bajar las emisiones de metano en los vertederos." },
+            { level: 2, text: "¡Acidificación Oceánica! El mar absorbe el exceso de CO2, volviéndose más ácido. ¿A quiénes afecta primero este 'boss'?", opts: ["Corales y moluscos (sus conchas se deshacen)", "Tiburones blancos", "Algas gigantes", "Submarinos"], ans: 0, points: 250, pro: "Sin arrecifes de coral, el 25% de la vida marina pierde su hogar. Es el fin del juego para muchos." },
+            { level: 2, text: "¡Albedo en Peligro! Los glaciares actúan como espejos que rebotan el calor al espacio. Si se derriten, la Tierra absorbe más calor. Esto es:", opts: ["Un glitch del sistema", "Un bucle de enfriamiento", "Un bucle de retroalimentación positiva", "Efecto Espejo"], ans: 2, points: 250, pro: "Menos hielo = más calor = menos hielo. Es un ciclo peligroso que debemos frenar." },
+            { level: 2, text: "¡Biodiversidad Crítica! Estamos viviendo la 'Sexta Extinción Masiva'. ¿Qué porcentaje de especies están en riesgo por culpa humana?", opts: ["1%", "5%", "25% (aprox. 1 millón)", "80%"], ans: 2, points: 250, pro: "La pérdida de biodiversidad desestabiliza los servicios naturales de los que dependemos." },
+            { level: 3, text: "¡Protocolo de Crisis! El Acuerdo de París busca evitar que la temperatura global suba más de...", opts: ["5°C", "1.5°C", "0.5°C", "10°C"], ans: 1, points: 500, pro: "Superar los 1.5°C activará 'puntos de no retorno' climáticos irreversibles." },
+            { level: 3, text: "¡Greenwashing Detectado! Una marca usa etiquetas verdes y dibujos de hojas pero contamina igual. Esto se llama:", opts: ["Marketing Ecológico", "Lavado de Imagen Verde (Greenwashing)", "Eco-Moda", "Bio-Fraude"], ans: 1, points: 500, pro: "No todo lo que es verde es eco. ¡Revisa siempre los ingredientes y certificaciones reales!" },
+            { level: 3, text: "¡Energía del Futuro! Buscamos una fuente que no dependa del clima y no emita CO2. La gran promesa es:", opts: ["Carbón limpio", "Petróleo 2.0", "Fusión Nuclear", "Pilas de grafeno"], ans: 2, points: 500, pro: "La fusión nuclear (unir átomos como el Sol) podría dar energía infinita y limpia, pero sigue en desarrollo." },
+            { level: 3, text: "¡Justicia Climática! Los países que menos contaminan suelen ser los que más sufren el cambio climático. A esto se le llama:", opts: ["Mala suerte geográfica", "Deuda Externa", "Desigualdad Climática", "Efecto Rebote"], ans: 2, points: 500, pro: "El 10% más rico de la población mundial genera el 50% de las emisiones globales." },
+            { level: 3, text: "¡Estrategia Ciudadana! ¿Cuál es la herramienta más poderosa de un adolescente para cambiar el sistema?", opts: ["No hacer nada", "Borrar redes sociales", "Consumo responsable y activismo digital/local", "Esperar a tener 18 años"], ans: 2, points: 500, pro: "Tu voz y tus hábitos de compra dictan lo que las empresas producirán en el futuro. ¡Eres el jefe!" }
+        ];
+
+        let state = { qIdx: 0, score: 0, streak: 0, health: 100, answered: false };
+
+        const ui = {
+            score: document.getElementById('nav-score'),
+            streak: document.getElementById('nav-streak'),
+            healthFill: document.getElementById('nav-health'),
+            healthText: document.getElementById('nav-health-text'),
+            levelInd: document.getElementById('level-indicator'),
+            setup: document.getElementById('quiz-setup'),
+            active: document.getElementById('quiz-active'),
+            results: document.getElementById('quiz-results'),
+            qCounter: document.getElementById('question-counter'),
+            qPoints: document.getElementById('question-points-value'),
+            qText: document.getElementById('question-text'),
+            optsGrid: document.getElementById('options-grid'),
+            fbPanel: document.getElementById('feedback-panel'),
+            fbIcon: document.getElementById('feedback-icon'),
+            fbTitle: document.getElementById('feedback-title'),
+            fbText: document.getElementById('feedback-text'),
+            btnNext: document.getElementById('btn-next')
+        };
+
+        function updateHUD() {
+            ui.score.textContent = Math.floor(state.score);
+            let mult = 1.0;
+            if (state.streak >= 5) mult = 2.0;
+            else if (state.streak >= 3) mult = 1.5;
+            ui.streak.textContent = `x${mult.toFixed(1)}`;
+            ui.healthFill.style.width = `${state.health}%`;
+            ui.healthText.textContent = `${state.health}%`;
+            
+            if (state.health > 60) ui.healthFill.className = 'health-bar-fill bg-emerald-500 h-3';
+            else if (state.health > 30) ui.healthFill.className = 'health-bar-fill bg-amber-500 h-3';
+            else ui.healthFill.className = 'health-bar-fill bg-rose-500 h-3';
+        }
+
+        function getLevelName(lvl) {
+            if (lvl === 1) return "Nivel 1: Aprendiz Verde";
+            if (lvl === 2) return "Nivel 2: Guardián del Ecosistema";
+            return "Nivel 3: Estratega Ambiental";
+        }
+
+        function startQuiz(startIndex) {
+            state = { qIdx: startIndex, score: 0, streak: 0, health: 100, answered: false };
+            ui.setup.classList.add('hidden');
+            ui.results.classList.add('hidden');
+            ui.active.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function resetGame() {
+            ui.setup.classList.remove('hidden');
+            ui.results.classList.add('hidden');
+            ui.active.classList.add('hidden');
+            state = { qIdx: 0, score: 0, streak: 0, health: 100, answered: false };
+            ui.levelInd.textContent = "Iniciando Sistema...";
+            ui.levelInd.className = "bg-stone-900 text-white p-4 text-center font-bold tracking-widest uppercase text-sm";
+            updateHUD();
+        }
+
+        function loadQuestion() {
+            if (state.health <= 0 || state.qIdx >= missionData.length) {
+                showResults();
+                return;
+            }
+
+            const q = missionData[state.qIdx];
+            state.answered = false;
+            
+            ui.levelInd.textContent = getLevelName(q.level);
+            if (q.level === 1) ui.levelInd.className = "bg-emerald-600 text-white p-4 text-center font-bold tracking-widest uppercase text-sm transition-colors";
+            else if (q.level === 2) ui.levelInd.className = "bg-amber-600 text-white p-4 text-center font-bold tracking-widest uppercase text-sm transition-colors";
+            else ui.levelInd.className = "bg-rose-600 text-white p-4 text-center font-bold tracking-widest uppercase text-sm transition-colors";
+
+            ui.qCounter.textContent = `Misión ${state.qIdx + 1}/${missionData.length}`;
+            ui.qPoints.textContent = `+${q.points} Pts`;
+            ui.qText.textContent = q.text;
+            
+            ui.optsGrid.innerHTML = '';
+            q.opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option bg-stone-50 border-2 border-stone-200 text-stone-800 font-semibold p-4 rounded-xl text-left hover:border-emerald-500 hover:bg-white w-full';
+                btn.textContent = optText;
+                btn.onclick = () => handleAnswer(index, btn);
+                ui.optsGrid.appendChild(btn);
+            });
+
+            ui.fbPanel.classList.add('hidden');
+            ui.btnNext.classList.add('hidden');
+            updateHUD();
+        }
+
+        function handleAnswer(selectedIndex, btnElement) {
+            if (state.answered) return;
+            state.answered = true;
+
+            const q = missionData[state.qIdx];
+            const buttons = ui.optsGrid.querySelectorAll('button');
+            
+            buttons.forEach(b => b.classList.add('opacity-50', 'cursor-not-allowed'));
+
+            let mult = 1.0;
+            if (state.streak >= 5) mult = 2.0;
+            else if (state.streak >= 3) mult = 1.5;
+
+            if (selectedIndex === q.ans) {
+                btnElement.classList.remove('border-stone-200', 'bg-stone-50', 'opacity-50');
+                btnElement.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900', 'opacity-100');
+                state.score += (q.points * mult);
+                state.streak += 1;
+                showFeedback(true, q.pro);
+            } else {
+                btnElement.classList.remove('border-stone-200', 'bg-stone-50', 'opacity-50');
+                btnElement.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900', 'opacity-100');
+                buttons[q.ans].classList.remove('border-stone-200', 'bg-stone-50', 'opacity-50');
+                buttons[q.ans].classList.add('border-emerald-500', 'bg-emerald-50', 'opacity-100');
+                state.streak = 0;
+                state.health -= 10;
+                if (state.health < 0) state.health = 0;
+                showFeedback(false, q.pro);
+            }
+
+            updateHUD();
+            ui.btnNext.classList.remove('hidden');
+        }
+
+        function showFeedback(isCorrect, proText) {
+            ui.fbPanel.className = `rounded-2xl p-6 mb-6 fade-in border-l-4 ${isCorrect ? 'bg-emerald-50 border-emerald-500' : 'bg-rose-50 border-rose-500'}`;
+            ui.fbIcon.textContent = isCorrect ? '✅' : '❌';
+            ui.fbTitle.textContent = isCorrect ? '¡Misión Exitosa!' : 'Brecha Crítica Detectada';
+            ui.fbTitle.className = `font-bold text-lg mb-1 ${isCorrect ? 'text-emerald-800' : 'text-rose-800'}`;
+            ui.fbText.textContent = `DATO PRO: ${proText}`;
+            ui.fbPanel.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            state.qIdx++;
+            loadQuestion();
+        }
+
+        function showResults() {
+            ui.active.classList.add('hidden');
+            ui.results.classList.remove('hidden');
+            ui.levelInd.textContent = "Análisis Final";
+            ui.levelInd.className = "bg-stone-900 text-white p-4 text-center font-bold tracking-widest uppercase text-sm";
+            
+            let rank = "";
+            let emoji = "";
+            const finalScore = Math.floor(state.score);
+            
+            document.getElementById('result-score').textContent = finalScore;
+
+            if (state.health <= 0) {
+                rank = "Sistemas Caídos. El planeta necesita reiniciarse.";
+                emoji = "💥";
+            } else if (finalScore <= 1000) {
+                rank = "Turista del Planeta";
+                emoji = "🌱";
+            } else if (finalScore <= 3000) {
+                rank = "Guardián en Prácticas";
+                emoji = "🛡️";
+            } else {
+                rank = "Eco-Estratega Supremo";
+                emoji = "👑";
+            }
+
+            document.getElementById('result-rank').textContent = rank;
+            document.getElementById('result-emoji').textContent = emoji;
+        }
+
+        updateHUD();
+    </script>
+</body>
+</html>
